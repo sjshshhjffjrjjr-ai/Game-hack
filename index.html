@@ -1,0 +1,1239 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>FORGE TAZ • XƯỞNG RÈN & CHIẾN RỒNG 3D</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+    body, html {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: #070504;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f5efe6;
+    }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; touch-action: none; }
+
+    /* ==================== MÀN HÌNH CHỜ BẮT ĐẦU GIỐNG VIDEO ==================== */
+    #start-screen {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 42%, rgba(146, 64, 14, 0.24), rgba(6, 4, 3, 0.86) 80%);
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+    }
+    #start-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+    .start-board {
+      background: linear-gradient(180deg, rgba(38, 25, 17, 0.96), rgba(16, 11, 8, 0.99));
+      border: 3px solid #8a6240; border-radius: 8px;
+      padding: 18px 32px; min-width: 350px; max-width: 84vw; text-align: center;
+      box-shadow: 0 22px 54px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,224,185,0.22);
+    }
+    .start-title {
+      font-size: 32px; font-weight: 1000; letter-spacing: 3.5px; color: #f7ebd9;
+      margin: 0 0 12px 0; text-shadow: 0 3px 12px rgba(0,0,0,0.95);
+    }
+    .start-rates {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      border-top: 1px solid rgba(200, 155, 110, 0.25); padding-top: 10px;
+      font-size: 11px; font-weight: 800;
+    }
+    .sr-col span { display: block; font-size: 13px; margin-top: 2px; }
+    .sr-exit { color: #f87171; }
+    .sr-hold { color: #e2e8f0; }
+    .sr-play { color: #4ade80; }
+    .start-tap-hint {
+      margin-top: 14px; font-size: 14px; font-weight: 900; color: #fde68a;
+      animation: pulseHint 1.25s infinite alternate;
+    }
+    @keyframes pulseHint { from { opacity: 0.55; } to { opacity: 1; } }
+    .save-slot-badge {
+      position: fixed; right: 16px; bottom: 12px; z-index: 51;
+      font-size: 11px; color: #d6cbbd; font-weight: 700;
+      background: rgba(14, 10, 8, 0.78); padding: 4px 10px; border-radius: 6px;
+      border: 1px solid rgba(180, 145, 110, 0.25);
+    }
+
+    /* ==================== HUD DƯỚI TRÁI: VÀNG & JOYSTICK DI CHUYỂN TỰ DO ==================== */
+    .hud-bl-gold {
+      position: fixed; left: 14px; bottom: 14px; z-index: 16;
+      background: rgba(14, 10, 8, 0.88); border: 1.5px solid #6b4c35;
+      border-radius: 7px; padding: 5px 11px; font-size: 13px; font-weight: 900; color: #facc15;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.8);
+    }
+    .joy-ring {
+      position: fixed; left: 26px; bottom: 62px; z-index: 16;
+      width: 82px; height: 82px; border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.28); background: rgba(10,8,7,0.32);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .joy-knob {
+      width: 34px; height: 34px; border-radius: 50%;
+      background: rgba(248, 250, 252, 0.62); box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+      transition: transform 0.05s ease;
+    }
+
+    /* ==================== HUD TRÊN PHẢI: NGÀY & NÚT ==================== */
+    .hud-tr-box {
+      position: fixed; top: 10px; right: 12px; z-index: 16;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .day-pill {
+      background: rgba(22, 16, 12, 0.9); border: 1.5px solid #8a6240;
+      border-radius: 6px; padding: 5px 10px; font-size: 12px; font-weight: 900; color: #fde68a;
+    }
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 6px;
+      background: rgba(24, 18, 14, 0.92); border: 1.5px solid #78553a;
+      color: #f5efe6; font-size: 12px; font-weight: 900; cursor: pointer;
+    }
+
+    /* ==================== BẢNG RÈN KIẾM TRÊN ĐE GIỐNG VIDEO ==================== */
+    #forge-panel {
+      position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 17;
+      width: min(475px, 54vw);
+      background: linear-gradient(180deg, rgba(36, 24, 16, 0.95), rgba(15, 10, 7, 0.98));
+      border: 2.5px solid #8a6240; border-radius: 7px; padding: 7px 11px;
+      box-shadow: 0 12px 32px rgba(0,0,0,0.88); display: none;
+    }
+    #forge-panel.show { display: block; }
+    .fp-top { display: flex; justify-content: space-between; align-items: baseline; }
+    .fp-name { font-size: 14px; font-weight: 900; color: #faf5ef; }
+    .fp-plus { font-size: 14px; font-weight: 1000; color: #fde047; }
+    .fp-val-row { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; font-size: 10px; color: #d6cbbd; font-weight: 800; }
+    .fp-gold { color: #facc15; font-size: 12.5px; font-weight: 900; }
+    .fp-bar-track {
+      width: 100%; height: 5px; background: #261b14; border-radius: 3px;
+      margin: 5px 0; overflow: hidden; border: 1px solid #6b4c35;
+    }
+    .fp-bar-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #facc15, #f97316, #ef4444);
+      transition: width 0.14s ease;
+    }
+    .fp-rates {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center;
+      font-size: 8.5px; font-weight: 900; margin-top: 3px;
+    }
+    .fp-rates div { background: rgba(10, 7, 5, 0.8); border-radius: 3px; padding: 3px 2px; border: 1px solid rgba(255,220,180,0.1); }
+    .fp-rates span { display: block; font-size: 10.5px; margin-top: 1px; }
+    .r-brk { color: #f87171; }
+    .r-dmg { color: #fb923c; }
+    .r-hld { color: #cbd5e1; }
+    .r-suc { color: #4ade80; }
+
+    /* ==================== 3 THÁNH VẬT BÊN TRÁI ==================== */
+    .relic-stack {
+      position: fixed; left: 12px; top: 90px; z-index: 16;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .relic-card {
+      width: 68px; background: rgba(20, 14, 10, 0.92); border: 1.5px solid #6b4c35;
+      border-radius: 6px; padding: 4px; text-align: center; cursor: pointer;
+    }
+    .relic-card.active-buff { border-color: #ef4444; background: rgba(127, 29, 29, 0.6); }
+    .rc-icon { font-size: 17px; display: block; }
+    .rc-name { font-size: 7.5px; color: #e7dfd6; font-weight: 800; line-height: 1.15; margin-top: 2px; }
+    .rc-cnt { font-size: 9.5px; color: #fde047; font-weight: 900; margin-top: 2px; }
+
+    /* ==================== THANH 5 SLOT ĐỒ DƯỚI ĐÁY ==================== */
+    .hotbar {
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%); z-index: 16;
+      display: flex; gap: 5px; background: rgba(14, 10, 8, 0.9);
+      border: 1.5px solid #6b4c35; border-radius: 7px; padding: 4px;
+    }
+    .hb-slot {
+      width: 58px; height: 42px; border-radius: 5px;
+      background: rgba(26, 19, 14, 0.95); border: 1.5px solid #4a3525;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; position: relative;
+    }
+    .hb-slot.selected { border-color: #facc15; background: rgba(120, 53, 15, 0.5); }
+    .hb-icon { font-size: 16px; line-height: 1; }
+    .hb-lbl { font-size: 7.5px; color: #dfd4c7; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; max-width: 54px; text-overflow: ellipsis; }
+    .hb-badge { position: absolute; top: 1px; right: 3px; font-size: 8px; color: #fde047; font-weight: 900; }
+
+    /* ==================== NÚT TƯƠNG TÁC GÓC DƯỚI PHẢI ==================== */
+    .right-actions {
+      position: fixed; right: 14px; bottom: 14px; z-index: 16;
+      display: flex; flex-direction: column; align-items: flex-end; gap: 7px;
+    }
+    .act-row { display: flex; align-items: center; gap: 7px; }
+    .btn-take {
+      background: rgba(24, 18, 13, 0.94); border: 1.5px solid #a67c52;
+      color: #fff; border-radius: 7px; padding: 7px 11px; font-size: 11px; font-weight: 900; cursor: pointer;
+    }
+    .btn-forge-main {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #ea580c, #7c2d12);
+      border: 2.5px solid #fed7aa; color: #fff; font-size: 11px; font-weight: 1000;
+      cursor: pointer; box-shadow: 0 6px 18px rgba(234,88,12,0.55);
+    }
+    .btn-forge-main:active { transform: scale(0.92); }
+    .btn-small-act {
+      width: 35px; height: 35px; border-radius: 50%;
+      background: rgba(24, 18, 13, 0.92); border: 1.5px solid #8a6240;
+      color: #fde68a; font-size: 13px; font-weight: 900; cursor: pointer;
+    }
+
+    /* ==================== GỢI Ý TƯƠNG TÁC NGỮ CẢNH KHI LẠI GẦN ĐỒ VẬT ==================== */
+    #context-prompt {
+      position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%); z-index: 22;
+      background: rgba(18, 12, 8, 0.92); border: 1.5px solid #f59e0b;
+      border-radius: 8px; padding: 6px 14px; font-size: 12px; font-weight: 900; color: #fde68a;
+      display: none; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,0.8);
+    }
+    #context-prompt.show { display: block; }
+
+    #banner-pop {
+      position: fixed; top: 34%; left: 50%; transform: translate(-50%, -50%); z-index: 35;
+      font-size: 20px; font-weight: 1000; text-align: center; pointer-events: none;
+      text-shadow: 0 3px 14px #000, 0 0 10px #000; opacity: 0; transition: opacity 0.16s ease;
+    }
+
+    /* ==================== MODAL: KỆ 9 Ô PHỤ TRỢ, THƯƠNG NHÂN, CHỦ GAME, ĐÁNH RỒNG ==================== */
+    .modal-bg {
+      position: fixed; inset: 0; z-index: 75; background: rgba(0,0,0,0.82);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 10px;
+    }
+    .modal-bg.show { display: flex; }
+    .modal-box {
+      background: linear-gradient(180deg, #241811, #140e0a); border: 2px solid #8a6240; border-radius: 10px;
+      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto; padding: 13px;
+    }
+    .m-hd { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #5c3f28; padding-bottom: 7px; margin-bottom: 10px; }
+    .m-hd h3 { margin: 0; font-size: 13.5px; color: #fde68a; }
+    .m-x { background: #2c1e14; border: 1px solid #8a6240; color: #fff; border-radius: 6px; padding: 4px 9px; font-weight: 800; cursor: pointer; }
+
+    /* Kệ 9 ô phụ trợ */
+    .shelf-9-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 6px;
+    }
+    .shelf-cell {
+      background: rgba(14, 10, 7, 0.9); border: 1.5px solid #6b4c35; border-radius: 7px;
+      padding: 8px 6px; text-align: center; cursor: pointer; transition: 0.12s;
+    }
+    .shelf-cell.equipped { border-color: #4ade80; background: rgba(20, 83, 45, 0.35); box-shadow: 0 0 12px rgba(74,222,128,0.22); }
+    .sc-ico { font-size: 20px; display: block; }
+    .sc-nm { font-size: 10px; font-weight: 900; color: #f5efe6; margin-top: 3px; }
+    .sc-ef { font-size: 9px; font-weight: 800; color: #fde047; margin-top: 2px; }
+    .sc-st { font-size: 8.5px; font-weight: 900; margin-top: 3px; color: #94a3b8; }
+    .shelf-cell.equipped .sc-st { color: #4ade80; }
+
+    /* Thương nhân & Cửa hàng */
+    .shop-item-card {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(15, 10, 7, 0.9); border: 1.5px solid #78553a; border-radius: 8px;
+      padding: 9px 11px; margin-bottom: 8px;
+    }
+    .si-info strong { font-size: 12px; color: #fde68a; display: block; }
+    .si-info span { font-size: 10px; color: #d6cbbd; }
+    .si-buy-btn {
+      background: #b45309; border: 1px solid #fbbf24; color: #fff;
+      border-radius: 6px; padding: 6px 10px; font-size: 10.5px; font-weight: 900; cursor: pointer;
+    }
+
+    /* Chủ game */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .fld { display: flex; flex-direction: column; gap: 3px; font-size: 10px; color: #cbbba8; font-weight: 800; }
+    .fld input, .fld select { background: #0c0806; border: 1px solid #6b4c35; color: #fff; border-radius: 6px; padding: 6px; font-size: 11.5px; font-weight: 800; }
+    .span2 { grid-column: span 2; }
+    .m-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .m-btn-sm { padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.2); font-size: 10.5px; font-weight: 900; color: #fff; cursor: pointer; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- MÀN HÌNH CHỜ FORGE TAZ -->
+  <div id="start-screen" onclick="enterForgeGame()">
+    <div class="start-board">
+      <h1 class="start-title">FORGE TAZ</h1>
+      <div class="start-rates">
+        <div class="sr-col sr-exit">THOÁT<span>1%</span></div>
+        <div class="sr-col sr-hold">GIỮ NGUYÊN<span>49%</span></div>
+        <div class="sr-col sr-play">Bắt đầu game<span>50%</span></div>
+      </div>
+      <div class="start-tap-hint">Chạm để bắt đầu</div>
+    </div>
+  </div>
+  <div class="save-slot-badge" id="save-slot-txt">Bản lưu / Ô 1</div>
+
+  <!-- CẢNH 3D -->
+  <div id="canvas-wrap"></div>
+
+  <!-- HUD DƯỚI TRÁI: VÀNG & JOYSTICK DI CHUYỂN TỰ DO -->
+  <div class="hud-bl-gold">💰 <span id="ui-gold">0 G</span></div>
+  <div class="joy-ring" id="joy-ring"><div class="joy-knob" id="joy-knob"></div></div>
+
+  <!-- HUD TRÊN PHẢI -->
+  <div class="hud-tr-box">
+    <div class="day-pill">📅 Tháng 5 • Ngày <span id="ui-day">1</span>/30</div>
+    <button class="icon-btn" onclick="openShelfModal()" title="Kệ 9 ô phụ trợ">🧰</button>
+    <button class="icon-btn" onclick="openMerchantModal()" title="Thương nhân (mỗi 3 ngày)">🛒</button>
+    <button class="icon-btn" onclick="openAdmin()" title="Bảng Chủ Game">👑</button>
+    <button class="icon-btn" onclick="openPauseMenu()" title="Tạm dừng">II</button>
+  </div>
+
+  <!-- BẢNG RÈN KIẾM TRÊN ĐE -->
+  <div id="forge-panel">
+    <div class="fp-top">
+      <div class="fp-name" id="fp-sword-name">Phôi cùi thô</div>
+      <div class="fp-plus" id="fp-sword-grade">0</div>
+    </div>
+    <div class="fp-val-row">
+      <span>GIÁ TRỊ CÔNG PHẨM • <span id="fp-sword-tag" style="color:#fbbf24">Dòng thường</span></span>
+      <span class="fp-gold" id="fp-sword-val">0 G</span>
+    </div>
+    <div class="fp-bar-track"><div class="fp-bar-fill" id="fp-progress"></div></div>
+    <div class="fp-rates">
+      <div><span class="r-brk" id="pr-brk">15.0%</span>GÃY</div>
+      <div><span class="r-dmg" id="pr-dmg">10.0%</span>HƯ HẠI</div>
+      <div><span class="r-hld" id="pr-hld">25.0%</span>GIỮ NGUYÊN</div>
+      <div><span class="r-suc" id="pr-suc">50.0%</span>ĐẠI THÀNH CÔNG</div>
+    </div>
+  </div>
+
+  <!-- 3 THÁNH VẬT BÊN TRÁI -->
+  <div class="relic-stack">
+    <div class="relic-card" id="rel-card-0" onclick="useRelic(0)">
+      <span class="rc-icon">🐉</span>
+      <span class="rc-name">Vảy rồng nứt</span>
+      <span class="rc-cnt" id="rc-cnt-0">×0</span>
+    </div>
+    <div class="relic-card" id="rel-card-1" onclick="useRelic(1)">
+      <span class="rc-icon">⏳</span>
+      <span class="rc-name">Đồng hồ hối hận</span>
+      <span class="rc-cnt" id="rc-cnt-1">×0</span>
+    </div>
+    <div class="relic-card" id="rel-card-2" onclick="useRelic(2)">
+      <span class="rc-icon">❄️</span>
+      <span class="rc-name">Mảnh sao lạnh</span>
+      <span class="rc-cnt" id="rc-cnt-2">×0</span>
+    </div>
+  </div>
+
+  <!-- GỢI Ý TƯƠNG TÁC KHI LẠI GẦN ĐỒ VẬT TRONG XƯỞNG -->
+  <div id="context-prompt" onclick="triggerContextAction()"></div>
+
+  <!-- THANH 5 SLOT ĐỒ DƯỚI ĐÁY -->
+  <div class="hotbar" id="hotbar"></div>
+
+  <!-- CỤM NÚT GÓC DƯỚI PHẢI -->
+  <div class="right-actions">
+    <div class="act-row">
+      <button class="btn-small-act" onclick="advanceNextDay()" title="Sang ngày tiếp theo">⏭️</button>
+      <button class="btn-take" id="btn-take-sword" onclick="takeOrPlaceSword()">Lấy kiếm</button>
+    </div>
+    <div class="act-row">
+      <button class="btn-small-act" onclick="heatSword()" title="Nung lửa">🔥</button>
+      <button class="btn-forge-main" onclick="strikeHammer()">🔨 ĐẬP</button>
+    </div>
+  </div>
+
+  <div id="banner-pop"></div>
+
+  <!-- MODAL KỆ 9 Ô PHỤ TRỢ GIẢM TỶ LỆ -->
+  <div class="modal-bg" id="shelf-modal">
+    <div class="modal-box">
+      <div class="m-hd">
+        <h3>🧰 KỆ PHỤ TRỢ (9 Ô GIẢM GÃY / HƯ HẠI)</h3>
+        <button class="m-x" onclick="closeModal('shelf-modal')">ĐÓNG</button>
+      </div>
+      <div style="font-size:10.5px; color:#d6cbbd; margin-bottom:8px;">
+        Bấm vào từng ô trên kệ (1–9) để bật/tắt phụ trợ. Mỗi món giúp <b>giảm tỷ lệ GÃY & HƯ HẠI</b> khi rèn.
+      </div>
+      <div class="shelf-9-grid" id="shelf-9-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL THƯƠNG NHÂN (MỖI 3 NGÀY: NGÀY 3, 6, 9, ... 27) -->
+  <div class="modal-bg" id="merchant-modal">
+    <div class="modal-box">
+      <div class="m-hd">
+        <h3>🛒 THƯƠNG NHÂN LƯU ĐỘNG (MỖI 3 NGÀY)</h3>
+        <button class="m-x" onclick="closeModal('merchant-modal')">ĐÓNG</button>
+      </div>
+      <div id="merchant-status-txt" style="font-size:11px; color:#fde68a; margin-bottom:8px;"></div>
+      <div id="merchant-items"></div>
+    </div>
+  </div>
+
+  <!-- MODAL BẢNG CHỦ GAME (CHỈNH VỀ 0 HOẶC TÙY CHỈNH MỌI THỨ) -->
+  <div class="modal-bg" id="admin-modal">
+    <div class="modal-box">
+      <div class="m-hd">
+        <h3>👑 BẢNG CHỦ GAME — TÙY CHỈNH CHỈ SỐ</h3>
+        <button class="m-x" onclick="closeModal('admin-modal')">ĐÓNG</button>
+      </div>
+      <div class="grid-2">
+        <div class="fld"><label>Vàng (Gold)</label><input type="number" id="adm-gold"></div>
+        <div class="fld"><label>Ngày (1 - 30, Ngày 30 đánh Rồng)</label><input type="number" id="adm-day"></div>
+        <div class="fld"><label>Cấp độ Kiếm (+)</label><input type="number" id="adm-grade"></div>
+        <div class="fld"><label>Giá trị Kiếm (G)</label><input type="number" id="adm-val"></div>
+        <div class="fld span2">
+          <label>Chọn Kiếm / Phôi (Mỗi phôi đập ra hình dạng & dòng riêng)</label>
+          <select id="adm-sword-sel"></select>
+        </div>
+        <div class="fld"><label>GÃY (%)</label><input type="number" step="0.1" id="adm-brk"></div>
+        <div class="fld"><label>HƯ HẠI (%)</label><input type="number" step="0.1" id="adm-dmg"></div>
+        <div class="fld"><label>GIỮ NGUYÊN (%)</label><input type="number" step="0.1" id="adm-hld"></div>
+        <div class="fld"><label>ĐẠI THÀNH CÔNG (%)</label><input type="number" step="0.1" id="adm-suc"></div>
+      </div>
+      <div class="m-btns">
+        <button class="m-btn-sm" style="background:#16a34a" onclick="applyAdmin()">✅ LƯU & ÁP DỤNG</button>
+        <button class="m-btn-sm" style="background:#dc2626" onclick="resetEverythingToZero()">🔄 ĐƯA MỌI THỨ VỀ 0</button>
+        <button class="m-btn-sm" style="background:#9333ea" onclick="jumpToDay30Dragon()">🐉 ĐẾN NGÀY 30 ĐÁNH RỒNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL TẠM DỪNG -->
+  <div class="modal-bg" id="pause-modal">
+    <div class="modal-box" style="max-width:340px; text-align:center;">
+      <div class="m-hd">
+        <h3>⏸️ TẠM DỪNG FORGE TAZ</h3>
+        <button class="m-x" onclick="closeModal('pause-modal')">TIẾP TỤC</button>
+      </div>
+      <div class="m-btns" style="justify-content:center; flex-direction:column;">
+        <button class="m-btn-sm" style="background:#b45309; padding:10px;" onclick="closeModal('pause-modal')">▶️ TIẾP TỤC CHƠI</button>
+        <button class="m-btn-sm" style="background:#9333ea; padding:10px;" onclick="closeModal('pause-modal'); openAdmin()">👑 BẢNG CHỦ GAME</button>
+        <button class="m-btn-sm" style="background:#3f3f46; padding:10px;" onclick="closeModal('pause-modal'); document.getElementById('start-screen').classList.remove('hidden')">🏠 VỀ MÀN HÌNH CHỜ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SAVE_KEY = "forgetaz_v2_free_move_dragon_v1";
+
+    // Âm thanh tổng hợp Web Audio API
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function sfx(kind) {
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.connect(g); g.connect(audioCtx.destination);
+      if (kind === "hit") {
+        osc.type = "triangle"; osc.frequency.setValueAtTime(790, now); osc.frequency.exponentialRampToValueAtTime(190, now + 0.16);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+        osc.start(now); osc.stop(now + 0.19);
+      } else if (kind === "great") {
+        osc.type = "sine"; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(784, now + 0.07); osc.frequency.setValueAtTime(1046, now + 0.14);
+        g.gain.setValueAtTime(0.26, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      } else if (kind === "break") {
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(165, now); osc.frequency.linearRampToValueAtTime(40, now + 0.32);
+        g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.start(now); osc.stop(now + 0.34);
+      } else if (kind === "coin") {
+        osc.type = "triangle"; osc.frequency.setValueAtTime(987, now); osc.frequency.setValueAtTime(1318, now + 0.06);
+        g.gain.setValueAtTime(0.25, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+        osc.start(now); osc.stop(now + 0.22);
+      } else if (kind === "roar") {
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(115, now); osc.frequency.exponentialRampToValueAtTime(48, now + 0.55);
+        g.gain.setValueAtTime(0.36, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+        osc.start(now); osc.stop(now + 0.58);
+      }
+    }
+
+    // Các dòng kiếm / phôi: mỗi cây có hình dạng, màu sắc & dòng riêng khi đập
+    // fromMerchant: true -> hàng độc lạ chỉ thương nhân mới bán, không có trong phôi đập thường
+    const SWORDS = [
+      { id: "cui_line", name: "Phôi Kiếm Đường Chém", tag: "Dòng Kiếm Khí", shape: "line", color: 0xcbd5e1, emissive: 0x38bdf8, mult: 1.2, fromMerchant: false },
+      { id: "cui_heavy", name: "Phôi Cánh Cửa Sắt", tag: "Dòng Trọng Kiếm", shape: "heavy", color: 0x78716c, emissive: 0xd97706, mult: 2.0, fromMerchant: false },
+      { id: "cui_fire", name: "Phôi Kiếm Lửa Hỏa Ngục", tag: "Dòng Kiếm Lửa", shape: "fire", color: 0xf97316, emissive: 0xff3b00, mult: 3.4, fromMerchant: false },
+      { id: "cui_ice", name: "Phôi Kiếm Băng Cực Quang", tag: "Dòng Băng Tuyết", shape: "ice", color: 0x38bdf8, emissive: 0x22d3ee, mult: 5.5, fromMerchant: false },
+      { id: "merchant_void", name: "Hư Không Trảm Nguyệt Kiếm", tag: "Độc Bản Thương Nhân", shape: "crescent", color: 0xa855f7, emissive: 0xe879f9, mult: 14.0, fromMerchant: true }
+    ];
+
+    // 9 ô phụ trợ trên kệ giúp giảm tỷ lệ GÃY & HƯ HẠI
+    const SHELF_9_ITEMS = [
+      { id: "s1", icon: "🪨", name: "Đá Mài Tĩnh Tâm", brkRed: 1.5, dmgRed: 1.0, cost: 200 },
+      { id: "s2", icon: "🛢️", name: "Dầu Hỏa Nguội", brkRed: 1.5, dmgRed: 1.5, cost: 400 },
+      { id: "s3", icon: "🧲", name: "Nam Châm Hút Tinh", brkRed: 2.0, dmgRed: 1.0, cost: 800 },
+      { id: "s4", icon: "🪶", name: "Lông Vũ Phượng Hoàng", brkRed: 2.0, dmgRed: 2.0, cost: 1500 },
+      { id: "s5", icon: "💎", name: "Tinh Thể Hàn Băng", brkRed: 2.5, dmgRed: 1.5, cost: 2500 },
+      { id: "s6", icon: "🛡️", name: "Khuôn Đúc Bất Hoại", brkRed: 3.0, dmgRed: 2.5, cost: 4000 },
+      { id: "s7", icon: "🕯️", name: "Ngọn Nến Thủ Hộ", brkRed: 2.5, dmgRed: 3.0, cost: 6500 },
+      { id: "s8", name: "⚙️", name: "Bánh Răng Thần Công", brkRed: 3.5, dmgRed: 2.5, cost: 10000 },
+      { id: "s9", icon: "👑", name: "Bùa Hộ Mệnh Đế Vương", brkRed: 4.5, dmgRed: 4.0, cost: 18000 }
+    ];
+
+    // Bắt đầu mọi chỉ số về 0 theo yêu cầu người chơi ("chỉnh mọi thứ về không")
+    const state = {
+      gold: 0,
+      day: 1,
+      swordIdx: 0,
+      grade: 0,
+      swordVal: 0,
+      progress: 0,
+      heat: 0,
+      broken: false,
+      holdingSword: false,
+      selectedSlot: 0,
+      relicCounts: [0, 0, 0],
+      dragonScaleBuff: false,
+      shelfEquipped: [false, false, false, false, false, false, false, false, false],
+      unlockedMerchantSword: false,
+      dragonHp: 5000,
+      dragonMaxHp: 5000,
+      dragonDefeated: false
+    };
+
+    function computeRates() {
+      let brkRed = 0, dmgRed = 0;
+      state.shelfEquipped.forEach((eq, i) => {
+        if (eq && SHELF_9_ITEMS[i]) {
+          brkRed += SHELF_9_ITEMS[i].brkRed;
+          dmgRed += SHELF_9_ITEMS[i].dmgRed;
+        }
+      });
+      if (state.dragonScaleBuff) brkRed += 5.0;
+      const brk = Math.max(0.5, Number((15.0 - brkRed).toFixed(1)));
+      const dmg = Math.max(0.5, Number((10.0 - dmgRed).toFixed(1)));
+      const hld = 25.0;
+      const suc = Math.max(1.0, Number((100.0 - brk - dmg - hld).toFixed(1)));
+      return { brk, dmg, hld, suc };
+    }
+
+    // ==================== CẢNH 3D CHIỀU SÂU & DI CHUYỂN TỰ DO ====================
+    const wrap = document.getElementById("canvas-wrap");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090605);
+    scene.fog = new THREE.FogExp2(0x090605, 0.036);
+
+    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 140);
+    // Người chơi di chuyển tự do trong xưởng rèn & tiến tới hang rồng ngày 30
+    let playerX = 0, playerZ = 4.2, camYaw = 0, camPitch = 0.14;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    // Tạo texture gạch đá & gỗ có chiều sâu (không phẳng nhựa)
+    function makeStoneTexture(baseHex, mortarHex) {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = mortarHex; ctx.fillRect(0, 0, 256, 256);
+      const rows = 8, cols = 4, bh = 256 / rows, bw = 256 / cols;
+      for (let r = 0; r < rows; r++) {
+        const off = (r % 2) * (bw * 0.5);
+        for (let col = -1; col <= cols; col++) {
+          ctx.fillStyle = baseHex;
+          ctx.fillRect(col * bw + off + 2, r * bh + 2, bw - 4, bh - 4);
+          ctx.fillStyle = "rgba(255,220,180,0.06)";
+          ctx.fillRect(col * bw + off + 2, r * bh + 2, bw - 4, 3);
+          ctx.fillStyle = "rgba(0,0,0,0.28)";
+          ctx.fillRect(col * bw + off + 2, (r + 1) * bh - 4, bw - 4, 3);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    function makeWoodTexture() {
+      const c = document.createElement("canvas");
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#2b1a10"; ctx.fillRect(0, 0, 256, 256);
+      for (let y = 0; y < 256; y += 3) {
+        ctx.fillStyle = y % 6 === 0 ? "rgba(255,205,155,0.05)" : "rgba(0,0,0,0.22)";
+        ctx.fillRect(0, y, 256, 1.5);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    const brickTex = makeStoneTexture("#3c261b", "#170e0a");
+    brickTex.repeat.set(4, 2);
+    const floorTex = makeStoneTexture("#261913", "#120b08");
+    floorTex.repeat.set(5, 5);
+    const woodTex = makeWoodTexture();
+
+    const brickMat = new THREE.MeshStandardMaterial({ map: brickTex, roughness: 0.88, metalness: 0.08 });
+    const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.86, metalness: 0.1 });
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78, metalness: 0.12 });
+
+    // Ánh sáng ấm chiều sâu
+    scene.add(new THREE.AmbientLight(0x6b5344, 1.25));
+    const hearthLight = new THREE.PointLight(0xff6a00, 4.8, 18);
+    hearthLight.position.set(-3.8, 2.0, -1.0);
+    scene.add(hearthLight);
+    const lampLight = new THREE.PointLight(0xfde68a, 2.6, 15);
+    lampLight.position.set(0, 3.6, -0.5);
+    scene.add(lampLight);
+
+    // Sàn & Tường xưởng rèn
+    const workshopGroup = new THREE.Group();
+    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(18, 18), floorMat);
+    floorMesh.rotation.x = -Math.PI / 2;
+    workshopGroup.add(floorMesh);
+
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(15, 6.8, 0.5), brickMat);
+    backWall.position.set(0, 3.4, -5.2);
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.8, 15), brickMat);
+    leftWall.position.set(-6.2, 3.4, 0.5);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.8, 15), brickMat);
+    rightWall.position.set(6.2, 3.4, 0.5);
+    workshopGroup.add(backWall, leftWall, rightWall);
+
+    // Đèn treo trần có dây xích & bóng phát sáng
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.4, 8), new THREE.MeshStandardMaterial({ color: 0x3f3f46, metalness: 0.85 }));
+    chain.position.set(0, 4.6, -0.5);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+    lantern.position.set(0, 3.85, -0.5);
+    workshopGroup.add(chain, lantern);
+
+    // Lò nung bên trái (-4.2, z=-1.2)
+    const furnace = new THREE.Mesh(new THREE.BoxGeometry(1.9, 2.2, 1.7), brickMat);
+    furnace.position.set(-4.3, 1.1, -1.2);
+    const fireEmber = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 0.3), new THREE.MeshBasicMaterial({ color: 0xff5500 }));
+    fireEmber.position.set(-4.3, 0.85, -0.32);
+    workshopGroup.add(furnace, fireEmber);
+
+    // Bàn & Đe rèn trung tâm (x=0, z=-1.2)
+    const tableDesk = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.05, 1.2), woodMat);
+    tableDesk.position.set(0, 0.525, -1.2);
+    const anvilMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, metalness: 0.88, roughness: 0.24 });
+    const anvilTop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.24, 0.48), anvilMat);
+    anvilTop.position.set(0, 1.17, -1.2);
+    workshopGroup.add(tableDesk, anvilTop);
+
+    // Thanh Kiếm 3D thay đổi hình dạng theo từng loại kiếm/phôi
+    const swordGroup = new THREE.Group();
+    const swordMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.9, roughness: 0.2, emissive: 0x38bdf8, emissiveIntensity: 0.25 });
+    const bladeMain = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.045, 0.2), swordMat); bladeMain.position.x = 0.2;
+    const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 4), swordMat);
+    bladeTip.rotation.z = -Math.PI / 2; bladeTip.rotation.x = Math.PI / 4; bladeTip.scale.set(0.25, 1, 1); bladeTip.position.x = 1.1;
+    const guardBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 0.58), new THREE.MeshStandardMaterial({ color: 0xb45309, metalness: 0.85, roughness: 0.3 }));
+    guardBar.position.x = -0.58;
+    const extraFlames = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.75, 6), new THREE.MeshBasicMaterial({ color: 0xff5500 }));
+    extraFlames.rotation.z = -Math.PI / 2; extraFlames.position.set(0.45, 0.12, 0); extraFlames.visible = false;
+    swordGroup.add(bladeMain, bladeTip, guardBar, extraFlames);
+    swordGroup.position.set(0, 1.33, -1.2);
+    workshopGroup.add(swordGroup);
+
+    // Búa Rèn bên phải bàn
+    const hammerGroup = new THREE.Group();
+    const hHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 1.3, 8), woodMat);
+    hHandle.position.y = 0.65;
+    const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.72), anvilMat);
+    hHead.position.y = 1.3;
+    hammerGroup.add(hHandle, hHead);
+    hammerGroup.position.set(1.55, 1.05, -0.75);
+    hammerGroup.rotation.z = 0.25;
+    workshopGroup.add(hammerGroup);
+
+    // CHỖ NỘP TIỀN / BÁN KIẾM (x=4.1, z=-1.5) có bệ đồng phát sáng vàng
+    const payStation = new THREE.Group();
+    const payStand = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.9, 1.05, 16), woodMat);
+    payStand.position.y = 0.525;
+    const payGlow = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.55, 0.08, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    payGlow.position.y = 1.08;
+    payStation.add(payStand, payGlow);
+    payStation.position.set(4.1, 0, -1.5);
+    workshopGroup.add(payStation);
+
+    // KỆ PHỤ TRỢ 9 Ô (x=3.8, z=-4.5)
+    const shelf3D = new THREE.Group();
+    const shelfFrame = new THREE.Mesh(new THREE.BoxGeometry(2.7, 1.65, 0.42), woodMat);
+    shelfFrame.position.y = 1.45;
+    shelf3D.add(shelfFrame);
+    const shelfSlotMeshes = [];
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        const orb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.11, 10, 10),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, emissive: 0x000000 })
+        );
+        orb.position.set(-0.75 + c * 0.75, 1.95 - r * 0.5, 0.24);
+        shelf3D.add(orb);
+        shelfSlotMeshes.push(orb);
+      }
+    }
+    shelf3D.position.set(3.8, 0, -4.5);
+    workshopGroup.add(shelf3D);
+
+    // BÀN THƯƠNG NHÂN (xuất hiện mỗi 3 ngày ở x=-3.6, z=-4.2)
+    const merchantGroup = new THREE.Group();
+    const mCart = new THREE.Mesh(new THREE.BoxGeometry(2.1, 1.0, 1.0), woodMat);
+    mCart.position.y = 0.5;
+    const mCrystal = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.32, 0),
+      new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x9333ea, emissiveIntensity: 0.65 })
+    );
+    mCrystal.position.set(0, 1.35, 0);
+    merchantGroup.add(mCart, mCrystal);
+    merchantGroup.position.set(-3.6, 0, -4.2);
+    workshopGroup.add(merchantGroup);
+
+    scene.add(workshopGroup);
+
+    // --- ĐẤU TRƯỜNG RỒNG NGÀY 30 (hiện khi sang Ngày 30) ---
+    const dragonArena = new THREE.Group();
+    dragonArena.visible = false;
+    const bossFloor = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 32),
+      new THREE.MeshStandardMaterial({ color: 0x1e1111, roughness: 0.75 })
+    );
+    bossFloor.rotation.x = -Math.PI / 2;
+    dragonArena.add(bossFloor);
+
+    const dragonBoss = new THREE.Group();
+    const dBody = new THREE.Mesh(new THREE.ConeGeometry(1.35, 3.6, 10), new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55 }));
+    dBody.rotation.x = Math.PI / 2; dBody.position.set(0, 2.2, 0);
+    const dHead = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.95, 1.45), new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0x450a0a }));
+    dHead.position.set(0, 3.1, 1.75);
+    const dWingL = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.3), new THREE.MeshStandardMaterial({ color: 0x450a0a }));
+    dWingL.position.set(-1.9, 2.8, 0.2); dWingL.rotation.z = 0.25;
+    const dWingR = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.12, 1.3), new THREE.MeshStandardMaterial({ color: 0x450a0a }));
+    dWingR.position.set(1.9, 2.8, 0.2); dWingR.rotation.z = -0.25;
+    dragonBoss.add(dBody, dHead, dWingL, dWingR);
+    dragonBoss.position.set(0, 0, -3.5);
+    dragonArena.add(dragonBoss);
+    scene.add(dragonArena);
+
+    // Tia lửa & hiệu ứng
+    const sparks = [];
+    const sparkGeo = new THREE.SphereGeometry(0.038, 6, 6);
+    function spawnSparks(hex, pos, count = 22) {
+      const mat = new THREE.MeshBasicMaterial({ color: hex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(sparkGeo, mat);
+        m.position.set(pos.x + (Math.random() - 0.5) * 0.4, pos.y, pos.z + (Math.random() - 0.5) * 0.4);
+        m.userData = { vx: (Math.random() - 0.5) * 0.16, vy: 0.08 + Math.random() * 0.14, vz: (Math.random() - 0.5) * 0.16, life: 1 };
+        scene.add(m); sparks.push(m);
+      }
+    }
+
+    // Điều khiển xoay camera & di chuyển tự do
+    let dragging = false, lx = 0, ly = 0;
+    wrap.addEventListener("pointerdown", e => { dragging = true; lx = e.clientX; ly = e.clientY; });
+    window.addEventListener("pointerup", () => dragging = false);
+    window.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      camYaw -= (e.clientX - lx) * 0.0055;
+      camPitch = Math.max(-0.3, Math.min(0.65, camPitch + (e.clientY - ly) * 0.0045));
+      lx = e.clientX; ly = e.clientY;
+    });
+
+    const joyRing = document.getElementById("joy-ring");
+    const joyKnob = document.getElementById("joy-knob");
+    let joyActive = false, joyDX = 0, joyDY = 0;
+    joyRing.addEventListener("pointerdown", e => { e.stopPropagation(); joyActive = true; });
+    window.addEventListener("pointerup", () => { joyActive = false; joyDX = 0; joyDY = 0; joyKnob.style.transform = "translate(0px,0px)"; });
+    window.addEventListener("pointermove", e => {
+      if (!joyActive) return;
+      const rect = joyRing.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
+      let dx = e.clientX - cx, dy = e.clientY - cy;
+      const dist = Math.hypot(dx, dy);
+      const maxR = 26;
+      if (dist > maxR) { dx = (dx / dist) * maxR; dy = (dy / dist) * maxR; }
+      joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+      joyDX = dx / maxR; joyDY = dy / maxR;
+    });
+
+    let hammerSwing = 0, camShake = 0, nearAction = null;
+
+    function updateContextProximity() {
+      if (state.day === 30) {
+        document.getElementById("context-prompt").classList.remove("show");
+        nearAction = null;
+        return;
+      }
+      const dPay = Math.hypot(playerX - 4.1, playerZ - (-1.5));
+      const dShelf = Math.hypot(playerX - 3.8, playerZ - (-4.5));
+      const dMerch = Math.hypot(playerX - (-3.6), playerZ - (-4.2));
+      const promptEl = document.getElementById("context-prompt");
+
+      if (dPay < 2.2) {
+        nearAction = "pay";
+        promptEl.textContent = `💰 Nộp / Bán kiếm ngay (${state.swordVal.toLocaleString("vi-VN")} G) — Bấm tại đây`;
+        promptEl.classList.add("show");
+      } else if (dShelf < 2.3) {
+        nearAction = "shelf";
+        promptEl.textContent = "🧰 Mở Kệ 9 Ô Phụ Trợ (Giảm Gãy & Hư Hại) — Bấm tại đây";
+        promptEl.classList.add("show");
+      } else if (dMerch < 2.4 && state.day % 3 === 0) {
+        nearAction = "merchant";
+        promptEl.textContent = "🛒 Thương Nhân đang có mặt — Bấm mở sạp hàng";
+        promptEl.classList.add("show");
+      } else {
+        nearAction = null;
+        promptEl.classList.remove("show");
+      }
+    }
+
+    function triggerContextAction() {
+      if (nearAction === "pay") sellCurrentSword();
+      else if (nearAction === "shelf") openShelfModal();
+      else if (nearAction === "merchant") openMerchantModal();
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+
+      // Di chuyển tự do theo hướng nhìn camera
+      if (joyActive && document.getElementById("start-screen").classList.contains("hidden")) {
+        const speed = 0.085;
+        const fwdX = Math.sin(camYaw), fwdZ = -Math.cos(camYaw);
+        const rightX = Math.cos(camYaw), rightZ = Math.sin(camYaw);
+        playerX += (-joyDY * fwdX + joyDX * rightX) * speed;
+        playerZ += (-joyDY * fwdZ + joyDX * rightZ) * speed;
+        const bound = state.day === 30 ? 9.5 : 5.2;
+        playerX = Math.max(-bound, Math.min(bound, playerX));
+        playerZ = Math.max(-bound, Math.min(bound, playerZ));
+        updateContextProximity();
+      }
+
+      const lookX = Math.sin(camYaw) * Math.cos(camPitch);
+      const lookY = Math.sin(camPitch);
+      const lookZ = -Math.cos(camYaw) * Math.cos(camPitch);
+
+      camera.position.set(
+        playerX + (Math.random() - 0.5) * camShake * 0.18,
+        1.78 + (Math.random() - 0.5) * camShake * 0.18,
+        playerZ
+      );
+      camera.lookAt(playerX + lookX * 5, 1.62 + lookY * 3.5, playerZ + lookZ * 5);
+      if (camShake > 0) camShake = Math.max(0, camShake - 0.07);
+
+      hearthLight.intensity = 4.2 + Math.sin(Date.now() * 0.015) * 0.9;
+      mCrystal.rotation.y += 0.025;
+      if (state.day === 30 && !state.dragonDefeated) {
+        dragonBoss.position.y = Math.sin(Date.now() * 0.003) * 0.35;
+      }
+
+      // Cập nhật hình dạng kiếm 3D theo từng loại kiếm/phôi
+      const sw = SWORDS[state.swordIdx] || SWORDS[0];
+      swordGroup.visible = !state.holdingSword && state.day !== 30;
+      if (state.broken) {
+        swordMat.color.setHex(0x3f3f46); swordMat.emissive.setHex(0x000000);
+        swordGroup.scale.set(0.45, 1, 1); extraFlames.visible = false;
+      } else {
+        const sc = 1 + Math.min(state.grade * 0.02, 0.55);
+        swordGroup.scale.set(sc, 1, sw.shape === "heavy" ? 1.55 : 1 + Math.min(state.grade * 0.015, 0.35));
+        swordMat.color.setHex(sw.color);
+        swordMat.emissive.setHex(state.heat > 0 ? 0xff4500 : sw.emissive);
+        swordMat.emissiveIntensity = state.heat > 0 ? 0.85 : Math.min(0.2 + state.grade * 0.04, 0.65);
+        extraFlames.visible = sw.shape === "fire";
+      }
+
+      // Cập nhật đèn 9 ô trên kệ phụ trợ
+      state.shelfEquipped.forEach((eq, i) => {
+        if (shelfSlotMeshes[i]) {
+          shelfSlotMeshes[i].material.color.setHex(eq ? 0x4ade80 : 0x52525b);
+          shelfSlotMeshes[i].material.emissive.setHex(eq ? 0x22c55e : 0x000000);
+          shelfSlotMeshes[i].material.emissiveIntensity = eq ? 0.7 : 0;
+        }
+      });
+
+      if (hammerSwing > 0) {
+        hammerSwing -= 0.12;
+        hammerGroup.position.set(0.15, 1.35 + Math.sin(hammerSwing * Math.PI) * 0.55, -1.1);
+        hammerGroup.rotation.z = -1.15 + Math.sin(hammerSwing * Math.PI) * 0.9;
+      } else {
+        hammerGroup.position.set(1.55, 1.05, -0.75);
+        hammerGroup.rotation.z = 0.25 + Math.sin(Date.now() * 0.004) * 0.03;
+      }
+
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const sp = sparks[i];
+        sp.position.x += sp.userData.vx; sp.position.y += sp.userData.vy; sp.position.z += sp.userData.vz;
+        sp.userData.vy -= 0.009; sp.userData.life -= 0.04; sp.scale.setScalar(Math.max(0, sp.userData.life));
+        if (sp.userData.life <= 0) { scene.remove(sp); sparks.splice(i, 1); }
+      }
+
+      renderer.render(scene, camera);
+    }
+    loop();
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ==================== LOGIC GAMEPLAY ====================
+    function popBanner(txt, col) {
+      const el = document.getElementById("banner-pop");
+      el.textContent = txt; el.style.color = col; el.style.opacity = "1";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.opacity = "0"; }, 800);
+    }
+
+    function enterForgeGame() {
+      document.getElementById("start-screen").classList.add("hidden");
+      refreshUI();
+    }
+
+    function heatSword() {
+      if (state.broken) return popBanner("Kiếm đã gãy! Tạo phôi mới hoặc dùng Đồng hồ", "#f87171");
+      state.heat = Math.min(100, state.heat + 50);
+      sfx("hit"); spawnSparks(0xff5500, { x: 0, y: 1.4, z: -1.2 }, 18);
+      popBanner("🔥 ĐÃ NUNG LỬA (+TỶ LỆ THÀNH CÔNG)", "#fb923c");
+      refreshUI();
+    }
+
+    function strikeHammer() {
+      // Ngày 30: Đánh Rồng Boss
+      if (state.day === 30) {
+        if (state.dragonDefeated) return popBanner("🐉 Rồng đã bị hạ gục!", "#4ade80");
+        const atk = Math.max(120, (state.grade + 1) * 280 * (SWORDS[state.swordIdx]?.mult || 1));
+        state.dragonHp = Math.max(0, state.dragonHp - atk);
+        camShake = 1.4; sfx("hit");
+        spawnSparks(0xef4444, { x: 0, y: 2.5, z: -3.5 }, 28);
+        if (state.dragonHp <= 0) {
+          state.dragonDefeated = true;
+          state.gold += 50000;
+          sfx("great");
+          popBanner("🏆 CHIẾN THẮNG RỒNG NGÀY 30! +50,000 G!", "#fde047");
+        } else {
+          popBanner(`🐉 TRÚNG RỒNG -${atk} HP (Còn ${state.dragonHp})`, "#fb923c");
+        }
+        refreshUI();
+        return;
+      }
+
+      if (state.broken) return popBanner("Kiếm đã GÃY! Bấm 'Rời đe' để lấy phôi mới", "#f87171");
+      hammerSwing = 1.0; camShake = 1.0;
+
+      const rates = computeRates();
+      let brk = rates.brk;
+      let dmg = rates.dmg;
+      let hld = rates.hld;
+      let suc = rates.suc;
+      if (state.heat > 0) { suc = Math.min(95, suc + 4); state.heat = Math.max(0, state.heat - 25); }
+
+      const roll = Math.random() * 100;
+      if (roll < brk) {
+        state.broken = true; state.progress = 100;
+        sfx("break"); spawnSparks(0xef4444, { x: 0, y: 1.4, z: -1.2 }, 28);
+        popBanner("💥 GÃY! MẤT KIẾM!", "#f87171");
+      } else if (roll < brk + dmg) {
+        state.grade = Math.max(0, state.grade - 1);
+        state.swordVal = Math.max(0, Math.round(state.swordVal * 0.6));
+        sfx("hit"); spawnSparks(0xf97316, { x: 0, y: 1.4, z: -1.2 }, 15);
+        popBanner("⚠️ HƯ HẠI (-1 CẤP)", "#fb923c");
+      } else if (roll < brk + dmg + hld) {
+        sfx("hit");
+        popBanner("🛡️ GIỮ NGUYÊN", "#cbd5e1");
+      } else {
+        const step = Math.random() < 0.35 ? 2 : 1;
+        state.grade += step;
+        state.progress = Math.min(100, ((state.grade % 10) + 1) * 10);
+        const mult = SWORDS[state.swordIdx]?.mult || 1.2;
+        const base = state.swordVal > 0 ? state.swordVal : 150 * mult;
+        state.swordVal = Math.round(base * (step === 2 ? 2.4 : 1.55));
+        sfx("great"); spawnSparks(0x4ade80, { x: 0, y: 1.45, z: -1.2 }, 32);
+        popBanner(step === 2 ? "✨ ĐẠI THÀNH CÔNG (+2)!" : "✨ ĐẠI THÀNH CÔNG (+1)!", "#4ade80");
+      }
+      refreshUI();
+    }
+
+    function takeOrPlaceSword() {
+      if (state.broken) {
+        // Rời đe & tạo phôi mới (luân chuyển các phôi có sẵn, không lấy kiếm độc quyền thương nhân nếu chưa mua)
+        const pool = SWORDS.map((s, idx) => ({ s, idx })).filter(x => !x.s.fromMerchant);
+        const curPos = pool.findIndex(x => x.idx === state.swordIdx);
+        const nextItem = pool[(curPos + 1) % pool.length];
+        state.swordIdx = nextItem.idx;
+        state.broken = false; state.grade = 0; state.swordVal = 0; state.progress = 0;
+        popBanner(`🔨 LÊN PHÔI MỚI: ${nextItem.s.name}`, "#fde68a");
+      } else {
+        state.holdingSword = !state.holdingSword;
+        popBanner(state.holdingSword ? "🗡️ Đã cầm kiếm — Hãy đi tới chỗ Nộp Tiền (bệ vàng)!" : "🔨 Đã đặt kiếm lên đe", "#fde047");
+      }
+      refreshUI();
+    }
+
+    function sellCurrentSword() {
+      if (state.broken) return popBanner("Kiếm gãy không thể nộp tiền!", "#f87171");
+      const payout = state.swordVal > 0 ? state.swordVal : 50;
+      state.gold += payout;
+      sfx("coin");
+      spawnSparks(0xfacc15, { x: 4.1, y: 1.2, z: -1.5 }, 26);
+      popBanner(`💰 ĐÃ NỘP KIẾM +${payout.toLocaleString("vi-VN")} G!`, "#facc15");
+      // Reset phôi về 0 sau khi nộp tiền để người chơi tự rèn lại từ đầu
+      state.grade = 0; state.swordVal = 0; state.progress = 0; state.holdingSword = false;
+      refreshUI();
+    }
+
+    function advanceNextDay() {
+      if (state.day >= 30) {
+        popBanner("🐉 ĐANG Ở NGÀY 30 — HÃY ĐÁNH RỒNG!", "#f87171");
+        return;
+      }
+      state.day += 1;
+      if (state.day === 30) {
+        sfx("roar");
+        workshopGroup.visible = false;
+        dragonArena.visible = true;
+        playerX = 0; playerZ = 5.5;
+        popBanner("🐉 NGÀY 30! RỒNG BOSS XUẤT HIỆN!", "#ef4444");
+      } else if (state.day % 3 === 0) {
+        popBanner(`🛒 NGÀY ${state.day}: THƯƠNG NHÂN ĐÃ TỚI!`, "#c084fc");
+      } else {
+        popBanner(`📅 Sang Ngày ${state.day}`, "#fde68a");
+      }
+      refreshUI();
+    }
+
+    function useRelic(i) {
+      if (state.relicCounts[i] <= 0) return popBanner("Bạn chưa có vật phẩm này!", "#f87171");
+      state.relicCounts[i] -= 1;
+      if (i === 0) {
+        state.dragonScaleBuff = !state.dragonScaleBuff;
+        popBanner("🐉 Vảy rồng nứt kích hoạt!", "#f87171");
+      } else if (i === 1) {
+        state.broken = false;
+        popBanner("⏳ Đồng hồ hối hận — Khôi phục kiếm!", "#38bdf8");
+      } else {
+        state.grade += 2;
+        state.swordVal = Math.max(state.swordVal, 5000);
+        popBanner("❄️ Mảnh sao lạnh — Tăng +2 cấp!", "#7dd3fc");
+      }
+      refreshUI();
+    }
+
+    // Kệ 9 ô phụ trợ
+    function openShelfModal() {
+      const grid = document.getElementById("shelf-9-grid");
+      grid.innerHTML = "";
+      SHELF_9_ITEMS.forEach((it, idx) => {
+        const eq = state.shelfEquipped[idx];
+        const div = document.createElement("div");
+        div.className = "shelf-cell" + (eq ? " equipped" : "");
+        div.onclick = () => {
+          if (!eq && state.gold < it.cost) {
+            return popBanner(`Cần ${it.cost} G để mở ô phụ trợ này!`, "#f87171");
+          }
+          if (!eq) state.gold -= it.cost;
+          state.shelfEquipped[idx] = !eq;
+          sfx("coin");
+          openShelfModal();
+          refreshUI();
+        };
+        div.innerHTML = `
+          <span class="sc-ico">${it.icon}</span>
+          <div class="sc-nm">${it.name}</div>
+          <div class="sc-ef">-${it.brkRed}% Gãy • -${it.dmgRed}% Hư</div>
+          <div class="sc-st">${eq ? "✅ ĐANG BẬT" : `Mua ${it.cost} G`}</div>
+        `;
+        grid.appendChild(div);
+      });
+      document.getElementById("shelf-modal").classList.add("show");
+    }
+
+    // Thương nhân mỗi 3 ngày (Ngày 3, 6, 9, ... 27)
+    function openMerchantModal() {
+      const isMerchantDay = state.day % 3 === 0 && state.day < 30;
+      const stTxt = document.getElementById("merchant-status-txt");
+      const wrapItems = document.getElementById("merchant-items");
+      stTxt.textContent = isMerchantDay
+        ? `Hôm nay là Ngày ${state.day} — Thương nhân đang mở sạp!`
+        : `Hôm nay là Ngày ${state.day}. Thương nhân xuất hiện mỗi 3 ngày (Ngày 3, 6, 9...).`;
+
+      wrapItems.innerHTML = "";
+      const goods = [
+        { title: "⏳ Đồng hồ hối hận (×1)", desc: "Khôi phục kiếm bị gãy", price: 300, action: () => { state.relicCounts[1] += 1; } },
+        { title: "❄️ Mảnh sao lạnh (×1)", desc: "Tăng +2 cấp công phẩm", price: 500, action: () => { state.relicCounts[2] += 1; } },
+        { title: "🐉 Vảy rồng nứt (×1)", desc: "Giảm mạnh tỷ lệ gãy khi đập", price: 700, action: () => { state.relicCounts[0] += 1; } },
+        {
+          title: "⚔️ Hư Không Trảm Nguyệt Kiếm (Độc Lạ)",
+          desc: "Kiếm đặc biệt không có trong phôi đập thường, sát thương cực cao",
+          price: 2500,
+          action: () => {
+            state.unlockedMerchantSword = true;
+            state.swordIdx = SWORDS.findIndex(s => s.id === "merchant_void");
+            state.broken = false;
+            state.grade = Math.max(state.grade, 5);
+            state.swordVal = Math.max(state.swordVal, 8000);
+          }
+        }
+      ];
+
+      goods.forEach(g => {
+        const card = document.createElement("div");
+        card.className = "shop-item-card";
+        card.innerHTML = `<div class="si-info"><strong>${g.title}</strong><span>${g.desc} • Giá: ${g.price} G</span></div>`;
+        const btn = document.createElement("button");
+        btn.className = "si-buy-btn";
+        btn.textContent = isMerchantDay ? "MUA" : "CHƯA ĐẾN NGÀY";
+        btn.disabled = !isMerchantDay;
+        btn.onclick = () => {
+          if (state.gold < g.price) return popBanner("Không đủ vàng!", "#f87171");
+          state.gold -= g.price;
+          g.action();
+          sfx("coin");
+          popBanner(`✅ Đã mua ${g.title}!`, "#4ade80");
+          refreshUI();
+        };
+        card.appendChild(btn);
+        wrapItems.appendChild(card);
+      });
+
+      document.getElementById("merchant-modal").classList.add("show");
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.remove("show"); }
+
+    // 5 Slot dưới đáy
+    const hbEl = document.getElementById("hotbar");
+    const slotsCfg = [
+      { icon: "🗡️", lbl: "Đường Chém", idx: 0 },
+      { icon: "🛡️", lbl: "Cửa Sắt", idx: 1 },
+      { icon: "🔥", lbl: "Kiếm Lửa", idx: 2 },
+      { icon: "❄️", lbl: "Băng Tuyết", idx: 3 },
+      { icon: "🌑", lbl: "Hư Không", idx: 4 }
+    ];
+    slotsCfg.forEach((sc, i) => {
+      const d = document.createElement("div");
+      d.className = "hb-slot" + (i === 0 ? " selected" : "");
+      d.id = "hb-" + i;
+      d.onclick = () => {
+        if (i === 4 && !state.unlockedMerchantSword) {
+          return popBanner("Cây kiếm độc lạ này chỉ có thể mua từ Thương Nhân (mỗi 3 ngày)!", "#c084fc");
+        }
+        state.selectedSlot = i;
+        state.swordIdx = sc.idx;
+        state.broken = false;
+        sfx("hit");
+        popBanner(`Chọn: ${sc.lbl}`, "#fde68a");
+        refreshUI();
+      };
+      d.innerHTML = `<span class="hb-icon">${sc.icon}</span><span class="hb-lbl">${sc.lbl}</span>`;
+      hbEl.appendChild(d);
+    });
+
+    // Bảng Chủ Game
+    const selSword = document.getElementById("adm-sword-sel");
+    SWORDS.forEach((s, i) => {
+      const op = document.createElement("option");
+      op.value = i; op.textContent = `${s.name} (${s.tag})`;
+      selSword.appendChild(op);
+    });
+
+    function openAdmin() {
+      const r = computeRates();
+      document.getElementById("adm-gold").value = state.gold;
+      document.getElementById("adm-day").value = state.day;
+      document.getElementById("adm-grade").value = state.grade;
+      document.getElementById("adm-val").value = state.swordVal;
+      document.getElementById("adm-sword-sel").value = state.swordIdx;
+      document.getElementById("adm-brk").value = r.brk;
+      document.getElementById("adm-dmg").value = r.dmg;
+      document.getElementById("adm-hld").value = r.hld;
+      document.getElementById("adm-suc").value = r.suc;
+      document.getElementById("admin-modal").classList.add("show");
+    }
+
+    function applyAdmin() {
+      state.gold = Math.max(0, Number(document.getElementById("adm-gold").value) || 0);
+      state.day = Math.max(1, Math.min(30, parseInt(document.getElementById("adm-day").value, 10) || 1));
+      state.grade = Math.max(0, parseInt(document.getElementById("adm-grade").value, 10) || 0);
+      state.swordVal = Math.max(0, Number(document.getElementById("adm-val").value) || 0);
+      state.swordIdx = parseInt(document.getElementById("adm-sword-sel").value, 10) || 0;
+      if (state.swordIdx === 4) state.unlockedMerchantSword = true;
+      state.broken = false;
+      workshopGroup.visible = state.day < 30;
+      dragonArena.visible = state.day === 30;
+      closeModal("admin-modal");
+      refreshUI();
+      popBanner("👑 ĐÃ CẬP NHẬT CHỈ SỐ!", "#fde68a");
+    }
+
+    function resetEverythingToZero() {
+      state.gold = 0; state.day = 1; state.grade = 0; state.swordVal = 0;
+      state.progress = 0; state.heat = 0; state.broken = false; state.holdingSword = false;
+      state.swordIdx = 0; state.selectedSlot = 0;
+      state.relicCounts = [0, 0, 0];
+      state.shelfEquipped = [false, false, false, false, false, false, false, false, false];
+      state.unlockedMerchantSword = false;
+      state.dragonHp = state.dragonMaxHp; state.dragonDefeated = false;
+      workshopGroup.visible = true; dragonArena.visible = false;
+      playerX = 0; playerZ = 4.2;
+      localStorage.removeItem(SAVE_KEY);
+      closeModal("admin-modal");
+      refreshUI();
+      popBanner("🔄 ĐÃ ĐƯA MỌI THỨ VỀ 0!", "#f87171");
+    }
+
+    function jumpToDay30Dragon() {
+      state.day = 30;
+      state.dragonHp = state.dragonMaxHp;
+      state.dragonDefeated = false;
+      workshopGroup.visible = false;
+      dragonArena.visible = true;
+      playerX = 0; playerZ = 5.5;
+      sfx("roar");
+      closeModal("admin-modal");
+      refreshUI();
+      popBanner("🐉 BƯỚC VÀO TRẬN ĐẤU RỒNG NGÀY 30!", "#ef4444");
+    }
+
+    function openPauseMenu() { document.getElementById("pause-modal").classList.add("show"); }
+
+    function saveState() {
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) Object.assign(state, JSON.parse(raw));
+      } catch (_) {}
+    }
+
+    function refreshUI() {
+      document.getElementById("ui-gold").textContent = `${state.gold.toLocaleString("vi-VN")} G`;
+      document.getElementById("ui-day").textContent = state.day;
+
+      const sw = SWORDS[state.swordIdx] || SWORDS[0];
+      const fp = document.getElementById("forge-panel");
+      fp.classList.toggle("show", state.day < 30 && !document.getElementById("start-screen").classList.contains("hidden"));
+
+      document.getElementById("fp-sword-name").textContent = state.broken ? `${sw.name} (GÃY)` : sw.name;
+      document.getElementById("fp-sword-tag").textContent = sw.tag;
+      document.getElementById("fp-sword-grade").textContent = `+${state.grade}`;
+      document.getElementById("fp-sword-val").textContent = `${state.swordVal.toLocaleString("vi-VN")} G`;
+      document.getElementById("fp-progress").style.width = `${state.progress}%`;
+
+      const r = computeRates();
+      document.getElementById("pr-brk").textContent = `${r.brk}%`;
+      document.getElementById("pr-dmg").textContent = `${r.dmg}%`;
+      document.getElementById("pr-hld").textContent = `${r.hld}%`;
+      document.getElementById("pr-suc").textContent = `${r.suc}%`;
+
+      document.getElementById("btn-take-sword").textContent = state.broken ? "Rời đe" : (state.holdingSword ? "Để lên đe" : "Lấy kiếm");
+      document.getElementById("rc-cnt-0").textContent = `×${state.relicCounts[0]}`;
+      document.getElementById("rc-cnt-1").textContent = `×${state.relicCounts[1]}`;
+      document.getElementById("rc-cnt-2").textContent = `×${state.relicCounts[2]}`;
+      document.getElementById("rel-card-0").classList.toggle("active-buff", state.dragonScaleBuff);
+
+      slotsCfg.forEach((_, idx) => {
+        document.getElementById("hb-" + idx)?.classList.toggle("selected", idx === state.selectedSlot);
+      });
+
+      saveState();
+    }
+
+    loadState();
+    workshopGroup.visible = state.day < 30;
+    dragonArena.visible = state.day === 30;
+    refreshUI();
+  </script>
+</body>
+</html>
